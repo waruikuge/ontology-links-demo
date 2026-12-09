@@ -269,7 +269,7 @@ export function Act0IntroSection({ onNext }: Act0IntroSectionProps) {
           </h3>
           <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
             RAGで検索した規程抜粋を渡すのも、ルール文書全文をプロンプトへ貼るのも、本質的にはどちらも<strong>「非構造化テキストをプロンプトへ注入してLLMの読解に任せる」</strong>アプローチです（全文投入＝検索漏れゼロのRAG）。
-            しかし別システムをまたぐ物理制約や権限は、<strong>関連を持つオブジェクト（オントロジー）と、それを解釈して事前検証する実行統制ハーネス</strong>が揃って初めて確実に効かせられます。
+            しかし別システムをまたぐ物理制約や権限は、<strong>関連を持つオブジェクト（オントロジー）と、それを解釈して事前検証する実行統制ハーネス</strong>が揃って初めて確実に効かせられる
           </p>
         </div>
 

@@ -402,7 +402,7 @@ export function Act1OntologyLab({
               オントロジー（関連リンク・権限ルール）の有無で、業務判定はどう変わるか？
             </h2>
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-              オントロジーを構成する<strong>「オブジェクト間の関連リンク」</strong>と<strong>「権限・統制ルール」</strong>をON/OFFしながら、左の条件を動かして右の関連図と検知結果の変化を1画面で体感できます。
+              オントロジーを構成する<strong>「オブジェクト間の関連リンク」</strong>と<strong>「権限・統制ルール」</strong>をON/OFFしながら、左の条件を動かして右の関連図と検知結果の変化を1画面で確認する
             </p>
           </div>
           <button
