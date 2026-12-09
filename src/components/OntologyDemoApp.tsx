@@ -411,19 +411,19 @@ export function OntologyDemoApp() {
     <div className="min-h-screen bg-[#060b14] text-slate-100 flex flex-col">
       {/* ヘッダー＆AI接続切替バー */}
       <header className="border-b border-slate-800 bg-[#0b1322] shadow-xl shadow-black/40">
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-8 py-5 space-y-4">
-          <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="mx-auto max-w-[1600px] px-4 sm:px-6 py-3.5 space-y-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/50 bg-cyan-500/15 px-3 py-1 text-xs sm:text-sm font-extrabold text-cyan-200">
-                  <GitBranch className="h-4 w-4" />
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/50 bg-cyan-500/15 px-3 py-0.5 text-xs font-extrabold text-cyan-200">
+                  <GitBranch className="h-3.5 w-3.5" />
                   オントロジー体験ライブデモ
                 </span>
-                <span className="rounded-full border border-slate-700 bg-slate-900 px-3 py-1 font-mono text-xs sm:text-sm font-semibold text-slate-300">
+                <span className="rounded-full border border-slate-700 bg-slate-900 px-3 py-0.5 font-mono text-xs font-semibold text-slate-300">
                   コンビニ発注業務 · オブジェクト × 関連 × 実行統制
                 </span>
               </div>
-              <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
+              <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight text-white">
                 オントロジーがあると、AIエージェントはどう変わるのか？
               </h1>
             </div>
@@ -459,7 +459,7 @@ export function OntologyDemoApp() {
           </div>
 
           {/* 実行エンジン切替（AI実接続 ⇄ ダミーモック） */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-3">
             <div className="flex flex-wrap items-center gap-3">
               <div
                 role="group"
@@ -575,7 +575,7 @@ export function OntologyDemoApp() {
                   key={step.id}
                   type="button"
                   onClick={() => navigateStep(step.id)}
-                  className={`flex items-center gap-2.5 rounded-xl border-2 px-3.5 py-3 text-left text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${
+                  className={`flex items-center gap-2 rounded-xl border-2 px-3 py-2 text-left text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${
                     isCurrent
                       ? "border-cyan-400 bg-cyan-500/20 text-white shadow-md shadow-cyan-950/50"
                       : "border-slate-700/80 bg-slate-900/80 text-slate-300 hover:border-slate-500 hover:text-white"
@@ -599,7 +599,7 @@ export function OntologyDemoApp() {
       </header>
 
       {/* メインエリア */}
-      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 sm:px-8 py-6">
+      <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 sm:px-6 py-4">
         {activeStep === "premise" && (
           <PremiseSlideView
             onOpenSources={openSources}

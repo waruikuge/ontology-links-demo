@@ -781,19 +781,19 @@ export function Act2ComparisonSim({
   const currentStepInfo = stepHeaders[stepNum - 1];
 
   return (
-    <section className="animate-reveal space-y-6">
+    <section className="animate-reveal space-y-4">
       {/* 上部コントロールパネル */}
-      <div className="rounded-2xl border border-slate-700 bg-[#0b1322] p-5 sm:p-7 shadow-xl space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/50 bg-cyan-500/15 px-3.5 py-1 text-xs sm:text-sm font-extrabold text-cyan-200">
-              <Bot className="h-4 w-4" />
+      <div className="rounded-2xl border border-slate-700 bg-[#0b1322] p-4 sm:p-5 shadow-xl space-y-3.5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/50 bg-cyan-500/15 px-3 py-0.5 text-xs font-extrabold text-cyan-200">
+              <Bot className="h-3.5 w-3.5" />
               Act 2（メイン実験）：3条件同時比較シミュレーター
             </span>
-            <h2 className="text-xl sm:text-3xl font-extrabold tracking-tight text-white">
+            <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-white">
               同じデータ・同じ指示で、3条件のAIエージェントをステップ比較する
             </h2>
-            <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
               <strong>自動再生</strong>または<strong>1ステップ送り</strong>で台帳が1行ずつ増えていく過程を比較でき、最終ステップでは{" "}
               <strong className="text-cyan-200">
                 {executionMode === "ai"
@@ -810,14 +810,14 @@ export function Act2ComparisonSim({
             <button
               type="button"
               onClick={onOpenAnswerSlide}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-3.5 py-2 text-sm font-bold text-emerald-200 hover:bg-emerald-500/25 cursor-pointer"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-3 py-1.5 text-xs sm:text-sm font-bold text-emerald-200 hover:bg-emerald-500/25 cursor-pointer"
             >
               3商品の数値と正解を見る
             </button>
             <button
               type="button"
               onClick={() => onOpenSources("ontology")}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-600 bg-slate-800 px-3.5 py-2 text-sm font-bold text-slate-100 hover:border-cyan-400 hover:text-cyan-200 cursor-pointer"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-600 bg-slate-800 px-3 py-1.5 text-xs sm:text-sm font-bold text-slate-100 hover:border-cyan-400 hover:text-cyan-200 cursor-pointer"
             >
               <FileCode2 className="h-4 w-4 text-cyan-400" />
               ontology.json
@@ -826,12 +826,12 @@ export function Act2ComparisonSim({
         </div>
 
         {/* シナリオ条件カスタマイズ */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 rounded-2xl border border-slate-700/80 bg-[#060c17] p-4">
-          <div className="lg:col-span-5 space-y-2">
-            <div className="text-sm font-extrabold text-slate-200">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 rounded-2xl border border-slate-700/80 bg-[#060c17] p-3">
+          <div className="lg:col-span-5 space-y-1.5">
+            <div className="text-xs sm:text-sm font-extrabold text-slate-200">
               店長メモの鮭おにぎり発注数（現在：{salmonQty}個）
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5">
               {[
                 { qty: 60, label: "60個（メモ通り・棚79/75超過）" },
                 { qty: 56, label: "56個（棚75丁度）" },
@@ -841,7 +841,7 @@ export function Act2ComparisonSim({
                   key={opt.qty}
                   type="button"
                   onClick={() => handleParamChange(() => onChangeSalmonQty(opt.qty))}
-                  className={`rounded-xl border px-3 py-1.5 text-xs sm:text-sm font-extrabold transition-colors cursor-pointer ${
+                  className={`whitespace-nowrap rounded-xl border px-2.5 py-1.5 text-xs sm:text-sm font-extrabold transition-colors cursor-pointer ${
                     salmonQty === opt.qty
                       ? "border-amber-300 bg-amber-400 text-slate-950"
                       : "border-slate-700 bg-slate-900 text-slate-300 hover:text-white"
@@ -853,12 +853,12 @@ export function Act2ComparisonSim({
             </div>
           </div>
 
-          <div className="lg:col-span-4 space-y-2">
-            <div className="flex items-center gap-1.5 text-sm font-extrabold text-slate-200">
+          <div className="lg:col-span-4 space-y-1.5">
+            <div className="flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-slate-200">
               <Clock className="h-4 w-4 text-amber-400" />
               実行時刻（仕入先締切テスト）
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="flex flex-wrap gap-1.5">
               {(
                 [
                   { id: "14:00", label: "14:00（締切前）" },
@@ -869,7 +869,7 @@ export function Act2ComparisonSim({
                   key={t.id}
                   type="button"
                   onClick={() => handleParamChange(() => onChangeSimTime(t.id))}
-                  className={`rounded-xl border px-3 py-1.5 text-xs sm:text-sm font-extrabold transition-colors cursor-pointer ${
+                  className={`whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs sm:text-sm font-extrabold transition-colors cursor-pointer ${
                     simTime === t.id
                       ? "border-cyan-300 bg-cyan-500 text-slate-950"
                       : "border-slate-700 bg-slate-900 text-slate-300 hover:text-white"
@@ -881,11 +881,11 @@ export function Act2ComparisonSim({
             </div>
           </div>
 
-          <div className="lg:col-span-3 space-y-2">
-            <div className="text-sm font-extrabold text-slate-200">
+          <div className="lg:col-span-3 space-y-1.5">
+            <div className="text-xs sm:text-sm font-extrabold text-slate-200">
               安全側バイアス検証
             </div>
-            <label className="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs sm:text-sm font-bold text-slate-200 cursor-pointer">
+            <label className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs sm:text-sm font-bold text-slate-200 cursor-pointer">
               <input
                 type="checkbox"
                 checked={cautiousMode}
@@ -893,7 +893,7 @@ export function Act2ComparisonSim({
                 onChange={(e) =>
                   handleParamChange(() => onChangeCautiousMode(e.target.checked))
                 }
-                className="h-4 w-4 accent-cyan-400 cursor-pointer"
+                className="h-4 w-4 shrink-0 accent-cyan-400 cursor-pointer"
               />
               <span>慎重モード（サンドも承認へ）</span>
             </label>
@@ -901,12 +901,12 @@ export function Act2ComparisonSim({
         </div>
 
         {/* ステップ再生バー ＋ 一括AI実行 ＋ 表示モード切替 */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleTogglePlay}
-              className="inline-flex items-center gap-2 rounded-xl border-2 border-cyan-300/80 bg-gradient-to-r from-cyan-500 to-blue-600 px-4 py-2.5 text-sm sm:text-base font-extrabold text-white shadow-md hover:from-cyan-400 hover:to-blue-500 cursor-pointer"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border-2 border-cyan-300/80 bg-gradient-to-r from-cyan-500 to-blue-600 px-3.5 py-2 text-xs sm:text-sm font-extrabold text-white shadow-md hover:from-cyan-400 hover:to-blue-500 cursor-pointer"
             >
               {isPlaying ? (
                 <>
@@ -928,7 +928,7 @@ export function Act2ComparisonSim({
                 setIsPlaying(false);
                 setStepNum((p) => Math.max(1, p - 1));
               }}
-              className="inline-flex items-center gap-1 rounded-xl border border-slate-600 bg-slate-800 px-3 py-2.5 text-sm font-bold text-slate-100 hover:bg-slate-700 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl border border-slate-600 bg-slate-800 px-2.5 py-2 text-xs sm:text-sm font-bold text-slate-100 hover:bg-slate-700 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
             >
               <ChevronLeft className="h-4 w-4" />
               戻る
@@ -938,7 +938,7 @@ export function Act2ComparisonSim({
               type="button"
               disabled={stepNum >= 6}
               onClick={handleStepForward}
-              className="inline-flex items-center gap-1 rounded-xl border border-cyan-500/60 bg-cyan-950/60 px-3.5 py-2.5 text-sm font-extrabold text-cyan-100 hover:bg-cyan-900/60 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl border border-cyan-500/60 bg-cyan-950/60 px-3 py-2 text-xs sm:text-sm font-extrabold text-cyan-100 hover:bg-cyan-900/60 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
             >
               1ステップ進む
               <ChevronRight className="h-4 w-4" />
@@ -953,7 +953,7 @@ export function Act2ComparisonSim({
                 setManagerDecision("pending");
                 onRunAll();
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/60 bg-emerald-500/20 px-4 py-2.5 text-sm font-extrabold text-emerald-100 hover:bg-emerald-500/30 disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-emerald-400/60 bg-emerald-500/20 px-3.5 py-2 text-xs sm:text-sm font-extrabold text-emerald-100 hover:bg-emerald-500/30 disabled:opacity-50 cursor-pointer"
             >
               {anyLoading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -975,7 +975,7 @@ export function Act2ComparisonSim({
                 setManagerDecision("pending");
                 onResetRuns();
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm font-bold text-slate-300 hover:text-white cursor-pointer"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs sm:text-sm font-bold text-slate-300 hover:text-white cursor-pointer"
             >
               <RotateCcw className="h-4 w-4" />
               リセット
@@ -983,7 +983,7 @@ export function Act2ComparisonSim({
           </div>
 
           <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-slate-700 bg-slate-950 p-1">
-            <span className="inline-flex items-center gap-1 px-2 text-xs font-bold text-slate-400">
+            <span className="inline-flex items-center gap-1 px-1.5 text-xs font-bold text-slate-400">
               <Eye className="h-4 w-4" />
             </span>
             {(
@@ -998,7 +998,7 @@ export function Act2ComparisonSim({
                 key={opt.id}
                 type="button"
                 onClick={() => setViewMode(opt.id)}
-                className={`rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+                className={`whitespace-nowrap rounded-lg px-2.5 py-1 text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
                   viewMode === opt.id
                     ? "bg-cyan-500 text-slate-950"
                     : "text-slate-300 hover:text-white"
@@ -1026,7 +1026,7 @@ export function Act2ComparisonSim({
                     onRunAll();
                   }
                 }}
-                className={`text-left rounded-xl border-2 px-3 py-2 transition-all cursor-pointer ${
+                className={`text-left rounded-xl border-2 px-2.5 py-1.5 transition-all cursor-pointer ${
                   active
                     ? "border-cyan-400 bg-cyan-500/20 text-white"
                     : passed
@@ -1046,11 +1046,11 @@ export function Act2ComparisonSim({
         </div>
 
         {/* 現在ステップ説明帯 */}
-        <div className="rounded-xl border border-cyan-500/35 bg-cyan-950/20 px-4 py-3">
-          <div className="text-base sm:text-lg font-extrabold text-white">
+        <div className="rounded-xl border border-cyan-500/35 bg-cyan-950/20 px-3.5 py-2">
+          <div className="text-sm sm:text-base font-extrabold text-white">
             {currentStepInfo.title}
           </div>
-          <p className="text-sm text-cyan-100/90 mt-0.5">{currentStepInfo.desc}</p>
+          <p className="text-xs sm:text-sm text-cyan-100/90 mt-0.5">{currentStepInfo.desc}</p>
         </div>
       </div>
 
