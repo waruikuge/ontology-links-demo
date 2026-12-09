@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { GoogleGenAI } from "@google/genai";
 import {
   buildConditionPrompt,
@@ -6,6 +6,11 @@ import {
   type ConditionId,
   type SimTimeSlot,
 } from "@/data/ontologyScenario";
+import {
+  DEMO_AUTH_COOKIE_NAME,
+  getConfiguredDemoPassword,
+  verifyDemoAuthToken,
+} from "@/lib/demoAuth";
 
 interface RequestPayload {
   action?: "ping" | "run_condition" | "run_all";
@@ -31,7 +36,20 @@ function isValidSimTime(value: unknown): value is SimTimeSlot {
   return value === "14:00" || value === "15:15";
 }
 
-export async function GET() {
+async function isAuthorizedRequest(request: NextRequest): Promise<boolean> {
+  const expectedPassword = getConfiguredDemoPassword();
+  if (!expectedPassword) return true;
+  const token = request.cookies.get(DEMO_AUTH_COOKIE_NAME)?.value;
+  return verifyDemoAuthToken(token, expectedPassword);
+}
+
+export async function GET(request: NextRequest) {
+  if (!(await isAuthorizedRequest(request))) {
+    return NextResponse.json(
+      { ok: false, error: "閲覧パスワードの認証が必要です。" },
+      { status: 401 },
+    );
+  }
   const modelId = getActiveModelId();
   const configured = Boolean(process.env.GEMINI_API_KEY?.trim());
   return NextResponse.json({
@@ -41,7 +59,13 @@ export async function GET() {
   });
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
+  if (!(await isAuthorizedRequest(request))) {
+    return NextResponse.json(
+      { ok: false, error: "閲覧パスワードの認証が必要です。" },
+      { status: 401 },
+    );
+  }
   const modelId = getActiveModelId();
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {

@@ -18,3 +18,5 @@ npm run dev
 ```
 
 `.env.local` に `GEMINI_API_KEY` を設定すると外部AIに接続して動作します（接続モデルは `AI_MODEL_ID` または `GEMINI_MODEL_ID` で変更可能、未設定時は `gemini-3.5-flash-lite`）。未設定でもヘッダーから「ダミー（ローカルモック）」へ切り替えて全機能を体験できます。
+
+`DEMO_PASSWORD` を設定すると、閲覧前にパスワード入力画面（`/unlock`）と API 認証保護が有効になります。また、検索エンジン回避のため全ページに `noindex, nofollow` メタタグおよび `X-Robots-Tag` ヘッダーを付与しています。
