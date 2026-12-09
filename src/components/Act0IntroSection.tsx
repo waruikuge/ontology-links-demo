@@ -44,7 +44,7 @@ export function Act0IntroSection({ onPrev, onNext }: Act0IntroSectionProps) {
             Act 0：導入（30秒で直感をつかむ）
           </span>
           <h2 className="text-xl sm:text-2xl lg:text-[26px] font-extrabold tracking-tight text-white leading-snug">
-            まずは身近な「飲食店の無断キャンセル（金曜19時・4名）」を例に、左右のボタンを押してAIエージェントの振る舞いの違いを体感してください。
+            まずは身近な「飲食店の無断キャンセル（金曜19時・4名）」を例に、左右のボタンを押してAIエージェントの振る舞いの違いを体感してください
           </h2>
           <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
             左右とも<strong>同じ業務依頼プロンプト</strong>と<strong>同じ業務ツール（API）</strong>を持つAIエージェントです。違いは「オントロジー（関連オブジェクト）＋実行統制ハーネス」の有無だけです。
