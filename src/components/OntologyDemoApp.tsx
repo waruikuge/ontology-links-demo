@@ -34,8 +34,8 @@ type StepId = "premise" | "act0_intro" | "act1_lab" | "act2_sim" | "act3_summary
 type ConnectionState = "idle" | "connecting" | "connected" | "error";
 
 const NAV_STEPS: { id: StepId; short: string; label: string }[] = [
-  { id: "premise", short: "前", label: "前提スライド（ストーリー）" },
   { id: "act0_intro", short: "0", label: "Act 0：導入（ドタキャン＆比較）" },
+  { id: "premise", short: "前", label: "前提スライド（コンビニ発注）" },
   { id: "act1_lab", short: "1", label: "Act 1：構造ラボ（グラフ操作）" },
   { id: "act2_sim", short: "2", label: "Act 2：3条件同時比較（メイン）" },
   { id: "act3_summary", short: "3", label: "Act 3：まとめ＆設計の型" },
@@ -48,7 +48,7 @@ const INITIAL_RUN_STATES: Record<ConditionId, ConditionAiRunState> = {
 };
 
 export function OntologyDemoApp() {
-  const [activeStep, setActiveStep] = useState<StepId>("premise");
+  const [activeStep, setActiveStep] = useState<StepId>("act0_intro");
   const [slideTheme, setSlideTheme] = useState<SlideTheme>("dark");
   const toggleSlideTheme = useCallback(() => {
     setSlideTheme((prev) => (prev === "dark" ? "light" : "dark"));
@@ -604,24 +604,24 @@ export function OntologyDemoApp() {
 
       {/* メインエリア */}
       <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 sm:px-6 py-4">
+        {activeStep === "act0_intro" && (
+          <Act0IntroSection
+            onNext={() => navigateStep("premise")}
+          />
+        )}
         {activeStep === "premise" && (
           <PremiseSlideView
             slideTheme={slideTheme}
             onToggleSlideTheme={toggleSlideTheme}
             onOpenSources={openSources}
             onOpenAnswerSlide={() => setAnswerModalOpen(true)}
-            onGoToIntro={() => navigateStep("act0_intro")}
-          />
-        )}
-        {activeStep === "act0_intro" && (
-          <Act0IntroSection
-            onPrev={() => navigateStep("premise")}
+            onPrev={() => navigateStep("act0_intro")}
             onNext={() => navigateStep("act1_lab")}
           />
         )}
         {activeStep === "act1_lab" && (
           <Act1OntologyLab
-            onPrev={() => navigateStep("act0_intro")}
+            onPrev={() => navigateStep("premise")}
             onNext={() => navigateStep("act2_sim")}
             onOpenSources={openSources}
           />
@@ -658,7 +658,7 @@ export function OntologyDemoApp() {
         {activeStep === "act3_summary" && (
           <Act3SummarySection
             onPrev={() => navigateStep("act2_sim")}
-            onRestart={() => navigateStep("premise")}
+            onRestart={() => navigateStep("act0_intro")}
             onOpenSources={openSources}
           />
         )}

@@ -3,7 +3,6 @@
 import { useState } from "react";
 import {
   AlertTriangle,
-  ArrowLeft,
   ArrowRight,
   Bot,
   CheckCircle2,
@@ -21,11 +20,10 @@ import {
 } from "@/data/ontologyScenario";
 
 interface Act0IntroSectionProps {
-  onPrev: () => void;
   onNext: () => void;
 }
 
-export function Act0IntroSection({ onPrev, onNext }: Act0IntroSectionProps) {
+export function Act0IntroSection({ onNext }: Act0IntroSectionProps) {
   const [noShowRanWithout, setNoShowRanWithout] = useState(false);
   const [noShowStepWith, setNoShowStepWith] = useState(0);
   const [managerApprovedFee, setManagerApprovedFee] = useState(false);
@@ -323,21 +321,13 @@ export function Act0IntroSection({ onPrev, onNext }: Act0IntroSectionProps) {
       </div>
 
       {/* フッターナビ */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-        <button
-          type="button"
-          onClick={onPrev}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-600 bg-slate-800 px-5 py-3 text-sm sm:text-base font-bold text-slate-100 hover:border-slate-400 cursor-pointer"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          前提スライドへ戻る
-        </button>
+      <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
         <button
           type="button"
           onClick={onNext}
           className="inline-flex items-center gap-2 rounded-2xl border-2 border-cyan-300/80 bg-gradient-to-r from-cyan-500 to-blue-600 px-6 py-3.5 text-base font-extrabold text-white shadow-lg hover:from-cyan-400 hover:to-blue-500 transition-colors cursor-pointer"
         >
-          次へ：Act 1 構造ラボ（オブジェクトと関連を触る）
+          次へ：コンビニ発注の前提スライド（ストーリー）へ
           <ArrowRight className="h-5 w-5" />
         </button>
       </div>

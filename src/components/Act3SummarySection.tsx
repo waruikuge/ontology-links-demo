@@ -237,7 +237,7 @@ export function Act3SummarySection({
           onClick={onRestart}
           className="inline-flex items-center gap-2 rounded-xl border-2 border-cyan-400/60 bg-cyan-500/20 px-6 py-3 text-sm sm:text-base font-extrabold text-cyan-100 hover:bg-cyan-500/30 transition-colors cursor-pointer"
         >
-          最初の前提スライドへ戻る
+          最初の Act 0（導入）へ戻る
         </button>
       </div>
     </section>

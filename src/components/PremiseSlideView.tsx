@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import {
+  ArrowLeft,
   ArrowRight,
   BookOpen,
   Bot,
@@ -29,7 +30,8 @@ interface PremiseSlideViewProps {
   onToggleSlideTheme?: () => void;
   onOpenSources?: (tabId?: string) => void;
   onOpenAnswerSlide?: () => void;
-  onGoToIntro?: () => void;
+  onPrev?: () => void;
+  onNext?: () => void;
 }
 
 const CHARACTERS = [
@@ -103,7 +105,8 @@ export function PremiseSlideView({
   onToggleSlideTheme,
   onOpenSources,
   onOpenAnswerSlide,
-  onGoToIntro,
+  onPrev,
+  onNext,
 }: PremiseSlideViewProps) {
   const [isZoomed, setIsZoomed] = useState(false);
   const [localTheme, setLocalTheme] = useState<SlideTheme>("dark");
@@ -663,29 +666,43 @@ export function PremiseSlideView({
       </div>
 
       {/* 下部アクションボタン */}
-      {!compact && !isZoomed && (onOpenAnswerSlide || onGoToIntro) && (
-        <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
-          {onGoToIntro && (
-            <button
-              type="button"
-              onClick={onGoToIntro}
-              className="inline-flex items-center gap-3 rounded-2xl border-2 border-cyan-300/80 bg-gradient-to-r from-cyan-500 to-blue-600 px-7 py-4 text-base sm:text-lg font-extrabold text-white shadow-xl shadow-cyan-950/60 hover:from-cyan-400 hover:to-blue-500 transition-all cursor-pointer"
-            >
-              <Building2 className="h-5 w-5" />
-              この前提でデモを始める（Act 0：導入へ）
-              <ArrowRight className="h-5 w-5" />
-            </button>
-          )}
-          {onOpenAnswerSlide && (
-            <button
-              type="button"
-              onClick={onOpenAnswerSlide}
-              className="inline-flex items-center gap-2 rounded-2xl border-2 border-slate-600 bg-slate-800/90 px-6 py-4 text-base font-extrabold text-slate-100 hover:border-emerald-400 hover:text-emerald-200 transition-colors cursor-pointer"
-            >
-              3商品の数値と正解（SLIDE 02）を見る
-              <ArrowRight className="h-5 w-5" />
-            </button>
-          )}
+      {!compact && !isZoomed && (onPrev || onOpenAnswerSlide || onNext) && (
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <div>
+            {onPrev && (
+              <button
+                type="button"
+                onClick={onPrev}
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-600 bg-slate-800 px-5 py-3 text-sm sm:text-base font-bold text-slate-100 hover:border-slate-400 cursor-pointer"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                Act 0（導入）へ戻る
+              </button>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            {onOpenAnswerSlide && (
+              <button
+                type="button"
+                onClick={onOpenAnswerSlide}
+                className="inline-flex items-center gap-2 rounded-2xl border-2 border-slate-600 bg-slate-800/90 px-5 py-3.5 text-sm sm:text-base font-extrabold text-slate-100 hover:border-emerald-400 hover:text-emerald-200 transition-colors cursor-pointer"
+              >
+                3商品の数値と正解（SLIDE 02）を見る
+                <ArrowRight className="h-5 w-5" />
+              </button>
+            )}
+            {onNext && (
+              <button
+                type="button"
+                onClick={onNext}
+                className="inline-flex items-center gap-2.5 rounded-2xl border-2 border-cyan-300/80 bg-gradient-to-r from-cyan-500 to-blue-600 px-6 py-3.5 text-base sm:text-lg font-extrabold text-white shadow-xl shadow-cyan-950/60 hover:from-cyan-400 hover:to-blue-500 transition-all cursor-pointer"
+              >
+                <Building2 className="h-5 w-5" />
+                次へ：Act 1 構造ラボ（オブジェクトと関連を触る）
+                <ArrowRight className="h-5 w-5" />
+              </button>
+            )}
+          </div>
         </div>
       )}
     </section>
