@@ -17,6 +17,22 @@ npm install
 npm run dev
 ```
 
-`.env.local` に `GEMINI_API_KEY` を設定すると外部AIに接続して動作します（接続モデルは `AI_MODEL_ID` または `GEMINI_MODEL_ID` で変更可能、未設定時は `gemini-3.5-flash-lite`）。未設定でもヘッダーから「ダミー（ローカルモック）」へ切り替えて全機能を体験できます。
+`.env.local` に `GEMINI_API_KEY` を設定すると外部AIに接続して動作します（接続プロバイダは `AI_PROVIDER`=`gemini` / `sarashina` / `openai-compatible`、モデルは `AI_MODEL_ID` で変更可能、未設定時は `gemini-3.5-flash-lite`）。未設定でもヘッダーから「ダミー（ローカルモック）」へ切り替えて全機能を体験できます。
+
+## 外部AIモデル・プロバイダの一発切替（Vercel設定・再デプロイ込み）
+
+```bash
+# 現在の設定を確認
+npm run switch-ai -- --status
+
+# 対話メニューで選択して切替
+npm run switch-ai
+
+# 国産LLM Sarashina へ一発切替（.env.local更新 → Vercel環境変数登録 → 本番再デプロイ → 疎通テスト）
+npm run switch-ai -- sarashina --model sarashina3-mini
+
+# Gemini へ一発で戻す
+npm run switch-ai -- gemini --model gemini-3.5-flash-lite --skip-api-key
+```
 
 `DEMO_PASSWORD` を設定すると、閲覧前にパスワード入力画面（`/unlock`）と API 認証保護が有効になります。また、検索エンジン回避のため全ページに `noindex, nofollow` メタタグおよび `X-Robots-Tag` ヘッダーを付与しています。
