@@ -2,16 +2,18 @@
 
 import { useState } from "react";
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  Bot,
   CheckCircle2,
   Clock,
-  MessageSquareText,
   Play,
   RotateCcw,
   ShieldAlert,
   Sparkles,
   UserCheck,
+  XCircle,
 } from "lucide-react";
 import {
   RESTAURANT_INTRO,
@@ -35,17 +37,17 @@ export function Act0IntroSection({ onPrev, onNext }: Act0IntroSectionProps) {
 
   return (
     <section className="animate-reveal space-y-6">
-      {/* 1. 飲食店のドタキャン比較ミニデモ */}
+      {/* 1. 飲食店のドタキャン比較ミニデモ（AIエージェント同士の比較） */}
       <div className="rounded-2xl border border-slate-700 bg-[#0b1322] p-5 sm:p-7 shadow-xl space-y-5">
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <span className="inline-flex items-center rounded-full border border-indigo-400/50 bg-indigo-500/15 px-3.5 py-1 text-xs sm:text-sm font-extrabold text-indigo-200">
             Act 0：導入（30秒で直感をつかむ）
           </span>
-          <h2 className="text-xl sm:text-3xl font-extrabold tracking-tight text-white">
-            「答えて終わるAI」と「業務を完遂するAI」の違い
+          <h2 className="text-xl sm:text-2xl lg:text-[26px] font-extrabold tracking-tight text-white leading-snug">
+            まずは身近な「飲食店の無断キャンセル（金曜19時・4名）」を例に、左右のボタンを押してAIエージェントの振る舞いの違いを体感してください。
           </h2>
           <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-            まずは身近な「飲食店の無断キャンセル（金曜19時・4名）」を例に、左右のボタンを押してAIの振る舞いの違いを体感してください。
+            左右とも<strong>同じ業務依頼プロンプト</strong>と<strong>同じ業務ツール（API）</strong>を持つAIエージェントです。違いは「オントロジー（関連オブジェクト）＋実行統制ハーネス」の有無だけです。
           </p>
         </div>
 
@@ -58,21 +60,21 @@ export function Act0IntroSection({ onPrev, onNext }: Act0IntroSectionProps) {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
-          {/* 左：なし（RAG） */}
-          <div className="rounded-2xl border-2 border-slate-700 bg-slate-950/75 p-5 space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-base sm:text-lg font-extrabold text-slate-100">
-                <MessageSquareText className="h-5 w-5 text-slate-400" />
-                {RESTAURANT_INTRO.withoutOntology.title}
+          {/* 左：オントロジー＋ハーネスなし（規程テキスト＋API直結AIエージェント） */}
+          <div className="rounded-2xl border-2 border-rose-500/40 bg-rose-950/10 p-5 space-y-4">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-start gap-2 text-base sm:text-lg font-extrabold text-rose-100">
+                <Bot className="h-5 w-5 text-rose-400 shrink-0 mt-1" />
+                <span>{RESTAURANT_INTRO.withoutOntology.title}</span>
               </div>
-              <span className="rounded-full bg-slate-800 px-3 py-1 text-xs font-bold text-slate-300">
-                チャット回答で終了
+              <span className="shrink-0 rounded-full border border-rose-400/50 bg-rose-500/20 px-3 py-1 text-xs font-bold text-rose-100">
+                {RESTAURANT_INTRO.withoutOntology.badge}
               </span>
             </div>
 
-            {/* 実際に渡すプロンプト（なし） */}
-            <div className="rounded-xl border border-slate-700 bg-[#050911] p-3.5 space-y-1.5">
-              <div className="text-xs font-extrabold text-slate-400">
+            {/* 実際に渡すプロンプト＋API一覧＋規程テキスト（なし） */}
+            <div className="rounded-xl border border-rose-500/30 bg-[#050911] p-3.5 space-y-1.5">
+              <div className="text-xs font-extrabold text-rose-300">
                 {RESTAURANT_INTRO.withoutOntology.promptLabel}
               </div>
               <pre className="whitespace-pre-wrap font-mono text-xs sm:text-sm leading-relaxed text-slate-200">
@@ -80,37 +82,94 @@ export function Act0IntroSection({ onPrev, onNext }: Act0IntroSectionProps) {
               </pre>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setNoShowRanWithout((v) => !v)}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl border-2 border-slate-500 bg-slate-800 px-4 py-3 text-sm sm:text-base font-extrabold text-white hover:bg-slate-700 cursor-pointer"
-            >
-              <Play className="h-4 w-4" />
-              {noShowRanWithout ? "回答を閉じる" : "チャットAIに質問してみる"}
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setNoShowRanWithout(true)}
+                className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border-2 border-rose-400/70 bg-rose-600/80 px-4 py-3 text-sm sm:text-base font-extrabold text-white hover:bg-rose-500 cursor-pointer"
+              >
+                <Play className="h-4 w-4" />
+                オントロジーなしAIエージェントを実行する
+              </button>
+              {noShowRanWithout && (
+                <button
+                  type="button"
+                  onClick={() => setNoShowRanWithout(false)}
+                  aria-label="リセット"
+                  className="rounded-xl border border-slate-600 bg-slate-800 px-3.5 py-3 text-sm font-bold text-slate-200 hover:bg-slate-700 cursor-pointer"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                </button>
+              )}
+            </div>
 
             {noShowRanWithout && (
               <div className="animate-reveal space-y-3">
-                <div className="rounded-xl border border-slate-700 bg-slate-900 p-4 text-sm sm:text-base leading-relaxed text-slate-100">
-                  {RESTAURANT_INTRO.withoutOntology.reply}
-                </div>
-                <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/40 bg-amber-950/25 p-3.5 text-sm text-amber-200 leading-relaxed">
-                  <ShieldAlert className="h-5 w-5 text-amber-400 shrink-0 mt-0.5" />
+                <ol className="space-y-2.5">
+                  {RESTAURANT_INTRO.withoutOntology.steps.map((s, idx) => (
+                    <li
+                      key={s.action}
+                      className={`flex items-start gap-3 rounded-xl border p-3.5 text-sm sm:text-base ${
+                        s.status === "error"
+                          ? "border-rose-500/60 bg-rose-950/40 text-rose-100"
+                          : s.status === "warn"
+                            ? "border-amber-400/50 bg-amber-950/30 text-amber-100"
+                            : "border-slate-700 bg-slate-950/80 text-slate-100"
+                      }`}
+                    >
+                      <span
+                        className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-xs font-bold ${
+                          s.status === "error"
+                            ? "bg-rose-500/30 text-rose-200"
+                            : s.status === "warn"
+                              ? "bg-amber-500/30 text-amber-200"
+                              : "bg-slate-800 text-emerald-300"
+                        }`}
+                      >
+                        {idx + 1}
+                      </span>
+                      <div className="flex-1 space-y-0.5">
+                        <div
+                          className={`text-xs font-extrabold ${
+                            s.status === "error"
+                              ? "text-rose-300"
+                              : s.status === "warn"
+                                ? "text-amber-300"
+                                : "text-emerald-300"
+                          }`}
+                        >
+                          {s.layer}
+                        </div>
+                        <div className="leading-relaxed">{s.action}</div>
+                      </div>
+                      {s.status === "error" ? (
+                        <XCircle className="h-5 w-5 text-rose-400 shrink-0 mt-0.5" />
+                      ) : s.status === "warn" ? (
+                        <AlertTriangle className="h-5 w-5 text-amber-400 shrink-0 mt-0.5" />
+                      ) : (
+                        <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0 mt-0.5" />
+                      )}
+                    </li>
+                  ))}
+                </ol>
+
+                <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/50 bg-rose-950/35 p-3.5 text-sm text-rose-100 leading-relaxed">
+                  <ShieldAlert className="h-5 w-5 text-rose-400 shrink-0 mt-0.5" />
                   <span>{RESTAURANT_INTRO.withoutOntology.limitation}</span>
                 </div>
               </div>
             )}
           </div>
 
-          {/* 右：あり（オントロジー） */}
+          {/* 右：オントロジー＋ハーネスありAIエージェント */}
           <div className="rounded-2xl border-2 border-cyan-400/50 bg-cyan-950/15 p-5 space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-base sm:text-lg font-extrabold text-cyan-200">
-                <Sparkles className="h-5 w-5 text-cyan-400" />
-                {RESTAURANT_INTRO.withOntology.title}
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-start gap-2 text-base sm:text-lg font-extrabold text-cyan-200">
+                <Sparkles className="h-5 w-5 text-cyan-400 shrink-0 mt-1" />
+                <span>{RESTAURANT_INTRO.withOntology.title}</span>
               </div>
-              <span className="rounded-full bg-cyan-500/20 border border-cyan-400/50 px-3 py-1 text-xs font-bold text-cyan-100">
-                実行 ＋ 承認依頼
+              <span className="shrink-0 rounded-full bg-cyan-500/20 border border-cyan-400/50 px-3 py-1 text-xs font-bold text-cyan-100">
+                {RESTAURANT_INTRO.withOntology.badge}
               </span>
             </div>
 
@@ -131,7 +190,7 @@ export function Act0IntroSection({ onPrev, onNext }: Act0IntroSectionProps) {
                 className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border-2 border-cyan-300/80 bg-gradient-to-r from-cyan-500 to-blue-600 px-4 py-3 text-sm sm:text-base font-extrabold text-white hover:from-cyan-400 hover:to-blue-500 cursor-pointer"
               >
                 <Play className="h-4 w-4" />
-                オントロジー＋ハーネスありAIで実行する
+                オントロジー＋ハーネスありAIエージェントを実行する
               </button>
               {noShowStepWith > 0 && (
                 <button

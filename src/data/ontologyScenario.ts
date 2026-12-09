@@ -476,49 +476,80 @@ export const DRIFT_DETECTED_SPEC = {
 };
 
 export const RESTAURANT_INTRO = {
-  situation: "金曜 19:00、窓際4名席の予約客が来店せず電話にも出ない（15分経過）。店頭には待ち客が2組いる。",
+  situation:
+    "金曜 19:00、窓際4名席の予約客（予約ID: 0917-4）が来店せず電話にも出ない（15分経過）。店頭には待ち客が2組（1組目：2名、2組目：4名）いる。",
   withoutOntology: {
-    title: "オントロジーなし（通常のチャット／RAGで答えを聞く）",
-    promptLabel: "LLMへ渡すプロンプト＋RAG抜粋（テキストのみ）",
-    promptText: `【ユーザーからのチャット質問】
-「金曜19時の4名予約が15分来ず、電話にも出ません。どう対応すればいいですか？」
+    title: "オントロジー＋ハーネスなし（規程テキスト＋業務API直結のAIエージェント）",
+    badge: "API直結・統制なし",
+    promptLabel: "AIエージェントへ渡す依頼プロンプト ＋ 業務API一覧 ＋ 規程テキスト",
+    promptText: `【担当者からの業務依頼プロンプト】
+「予約 0917-4（15分経過・連絡不通）の対応を進めてください。」
 
-【RAGで検索・添付された社内規程テキスト】
-「キャンセル規定：無断キャンセルの場合はコース料金の50%を申し受けます。」`,
-    reply:
-      "「当店のキャンセルポリシーでは、無断キャンセルの場合はコース料金の50%を申し受けます。お電話で再確認のうえ、必要に応じて席の解放をご検討ください。」",
+【利用可能な業務ツール（API一覧）】
+・sendSMS(reservationId) / reassignTable(tableId, queueId) / chargeCancelFee(reservationId, rate)
+
+【プロンプトに貼った社内規程テキスト（RAG抜粋）】
+「15分連絡が取れない場合は確認SMSを送り、応答がなければ席を待ち客へ案内します。無断キャンセルの場合はコース料金の50%を申し受けます。」
+※予約・席・待ち客の関連構造と、実行前の権限ハーネスは未定義`,
+    steps: [
+      {
+        layer: "ツール実行（API直結・成功）",
+        action:
+          "sendSMS(0917-4) を実行 → 規程テキストを読み、予約客へ確認SMSを自動送信",
+        status: "done" as const,
+      },
+      {
+        layer: "関連未構造化による誤判断",
+        action:
+          "reassignTable(窓際4名席, 1組目・2名) を実行 → 席人数(4名)と待ち客人数の関連制約を見落とし、金曜19時の4名席に2名組を案内してしまう",
+        status: "warn" as const,
+      },
+      {
+        layer: "権限ハーネス不在による実行事故",
+        action:
+          "chargeCancelFee(0917-4, 50%) をそのまま自動実行 → 規程文「50%を申し受けます」を文字通り解釈し、店長承認なしで顧客へ無断課金してしまう",
+        status: "error" as const,
+      },
+    ],
     limitation:
-      "単なるチャット回答として規程を説明して終了。どの予約IDか、15分経過したか、誰の権限でSMS送信・席振替・請求をしてよいかが接続されていないため、実務はすべて人間が別画面で手作業する。",
+      "同じ業務ツール（API）を繋いだAIエージェントでも、関連するオブジェクト（予約→席→待ち客）の整合性や「どこから店長承認にするか」の権限境界をハーネスで統制できないため、誤案内や勝手課金といった実務事故が起きる。",
   },
   withOntology: {
-    title: "オントロジー＋ハーネスあり（関連を持つオブジェクトと、実行統制するハーネスを備えたAI）",
-    promptLabel: "AIへ渡す依頼プロンプト＋オントロジー構造・実行統制ハーネス",
+    title:
+      "オントロジー＋ハーネスあり（関連オブジェクト＋実行統制ハーネスを備えたAIエージェント）",
+    badge: "関連検証 ＋ 権限統制",
+    promptLabel:
+      "AIエージェントへ渡す依頼プロンプト ＋ オントロジー構造・実行統制ハーネス",
     promptText: `【担当者からの業務依頼プロンプト】
 「予約 0917-4（15分経過・連絡不通）の対応を進めてください。」
 
 【接続されたオントロジー構造（オブジェクト・関連・アクション権限）】
-・Reservation(0917-4, elapsed=15m) ─assignedTo→ Table(窓際4名席)
-・Store ─hasQueue→ WaitingQueue(待ち客2組)
-・Action / Policy：sendSMS(15分経過でAI自動可) ／ reassignTable(ホール権限可) ／ chargeCancelFee(店長承認必須)`,
+・Reservation(0917-4, elapsed=15m) ─assignedTo→ Table(窓際4名席, seats=4)
+・Store ─hasQueue→ WaitingQueue(1組目:2名 ／ 2組目:4名)
+・Action / Policy：sendSMS(15分経過でAI自動可) ／ reassignTable(人数一致＆ホール枠で自動可) ／ chargeCancelFee(店長承認必須)`,
     steps: [
       {
         layer: "オブジェクト特定＋関連探索",
-        action: "Reservation(0917-4) ──▶ 顧客・窓際4名席・待ち客2組の関連を自動特定",
+        action:
+          "Reservation(0917-4) ──▶ 顧客・Table(窓際4名席・4名)・WaitingQueue(2組) の関連を自動特定",
         status: "done" as const,
       },
       {
-        layer: "オブジェクトのアクション実行（自動枠）",
-        action: "Reservation.checkElapsed(15分) を確認 → 顧客へ確認SMSを自動送信",
+        layer: "アクション実行（自動枠）",
+        action:
+          "sendSMS(0917-4) を実行 → ハーネスが15分経過を確認し、顧客へ確認SMSを自動送信",
         status: "done" as const,
       },
       {
-        layer: "オブジェクトのアクション実行（ホール枠）",
-        action: "返信なしを確認 → Table.reassign(待ち客1組目) で窓際4名席を振替",
+        layer: "アクション実行（関連検証＋自動枠）",
+        action:
+          "返信なしを確認 → 席人数(4名)との関連制約を検証し、Table.reassign(待ち客2組目・4名) で窓際4名席を適切に振替",
         status: "done" as const,
       },
       {
-        layer: "権限ポリシーによるエスカレーション",
-        action: "Billing.chargeCancelFee(50%) は店長権限のみ → 実行せず店長へ承認依頼を起票",
+        layer: "権限ポリシーによる事前ブロック＆承認依頼",
+        action:
+          "Billing.chargeCancelFee(50%) は店長権限のみ → ハーネスが自動実行を止め、店長へ承認依頼を起票",
         status: "approval" as const,
       },
     ],
