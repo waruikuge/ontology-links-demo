@@ -19,7 +19,7 @@ import {
   type ExecutionMode,
   type SimTimeSlot,
 } from "@/data/ontologyScenario";
-import { PremiseSlideView } from "@/components/PremiseSlideView";
+import { PremiseSlideView, type SlideTheme } from "@/components/PremiseSlideView";
 import { AnswerSlideView } from "@/components/AnswerSlideView";
 import { Act0IntroSection } from "@/components/Act0IntroSection";
 import { Act1OntologyLab } from "@/components/Act1OntologyLab";
@@ -49,6 +49,10 @@ const INITIAL_RUN_STATES: Record<ConditionId, ConditionAiRunState> = {
 
 export function OntologyDemoApp() {
   const [activeStep, setActiveStep] = useState<StepId>("premise");
+  const [slideTheme, setSlideTheme] = useState<SlideTheme>("dark");
+  const toggleSlideTheme = useCallback(() => {
+    setSlideTheme((prev) => (prev === "dark" ? "light" : "dark"));
+  }, []);
   const [executionMode, setExecutionMode] = useState<ExecutionMode>("ai");
   const [connectionState, setConnectionState] =
     useState<ConnectionState>("idle");
@@ -602,6 +606,8 @@ export function OntologyDemoApp() {
       <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 sm:px-6 py-4">
         {activeStep === "premise" && (
           <PremiseSlideView
+            slideTheme={slideTheme}
+            onToggleSlideTheme={toggleSlideTheme}
             onOpenSources={openSources}
             onOpenAnswerSlide={() => setAnswerModalOpen(true)}
             onGoToIntro={() => navigateStep("act0_intro")}
@@ -697,6 +703,8 @@ export function OntologyDemoApp() {
         <div className="overflow-y-auto max-h-[84vh] p-4 sm:p-6">
           <PremiseSlideView
             compact
+            slideTheme={slideTheme}
+            onToggleSlideTheme={toggleSlideTheme}
             onOpenSources={(id) => {
               setPremiseModalOpen(false);
               openSources(id);
@@ -730,6 +738,8 @@ export function OntologyDemoApp() {
         </div>
         <div className="overflow-y-auto max-h-[84vh] p-4 sm:p-6">
           <AnswerSlideView
+            slideTheme={slideTheme}
+            onToggleSlideTheme={toggleSlideTheme}
             onOpenSources={(id) => {
               setAnswerModalOpen(false);
               openSources(id);
