@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -20,7 +20,6 @@ import {
   Play,
   RotateCcw,
   Send,
-  ShieldAlert,
   ShieldCheck,
   Table2,
   Terminal,
@@ -35,6 +34,7 @@ import {
   type OrderLedgerEntry,
   type SimTimeSlot,
 } from "@/data/ontologyScenario";
+import { TwoStageHarnessModal } from "@/components/TwoStageHarnessModal";
 
 export interface ConditionAiRunState {
   status: "idle" | "loading" | "done" | "error";
@@ -187,6 +187,8 @@ export function Act2ComparisonSim({
     "pending" | "adjusted_75" | "forced_79"
   >("pending");
   const [simulateLlmViolation, setSimulateLlmViolation] = useState<boolean>(false);
+  const [harnessModalOpen, setHarnessModalOpen] = useState<boolean>(false);
+  const stepBarRef = useRef<HTMLDivElement | null>(null);
 
   const shelfCap = SHELVES["SHELF-A"].capacity;
   const adjustedSalmonQty = Math.max(0, shelfCap - 19);
@@ -238,7 +240,7 @@ export function Act2ComparisonSim({
     [salmonQty, simTime, isLate],
   );
 
-  // 自動再生タイマー（Step 1 -> 6 まで順次進行し、Step 6到達時にAI報告も自動実行）
+  // 自動再生タイマー（Step 1 -> 6 まで順次進行し、未実行ならStep 6到達時にAI報告も自動実行）
   useEffect(() => {
     if (!isPlaying || stepNum >= 6) return;
     const timer = setTimeout(() => {
@@ -246,13 +248,15 @@ export function Act2ComparisonSim({
         const next = Math.min(6, prev + 1);
         if (next === 6) {
           setIsPlaying(false);
-          onRunAll();
+          if (runStates.ontology.status === "idle") {
+            onRunAll();
+          }
         }
         return next;
       });
     }, 2000);
     return () => clearTimeout(timer);
-  }, [isPlaying, stepNum, onRunAll]);
+  }, [isPlaying, stepNum, onRunAll, runStates.ontology.status]);
 
   const anyLoading =
     runStates.none.status === "loading" ||
@@ -278,8 +282,6 @@ export function Act2ComparisonSim({
     }
     if (stepNum >= 6) {
       setStepNum(1);
-      setManagerDecision("pending");
-      onResetRuns();
     }
     setIsPlaying(true);
   };
@@ -904,60 +906,18 @@ export function Act2ComparisonSim({
           </div>
         </div>
 
-        {/* ステップ再生バー ＋ 一括AI実行 ＋ 表示モード切替 */}
+        {/* 一括AI実行 ＋ リセット ＋ 表示モード切替 */}
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={handleTogglePlay}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border-2 border-cyan-300/80 bg-gradient-to-r from-cyan-500 to-blue-600 px-3.5 py-2 text-xs sm:text-sm font-extrabold text-white shadow-md hover:from-cyan-400 hover:to-blue-500 cursor-pointer"
-            >
-              {isPlaying ? (
-                <>
-                  <Pause className="h-4 w-4" />
-                  一時停止
-                </>
-              ) : (
-                <>
-                  <Play className="h-4 w-4" />
-                  {stepNum >= 6 ? "最初から自動再生" : "自動再生"}
-                </>
-              )}
-            </button>
-
-            <button
-              type="button"
-              disabled={stepNum <= 1}
-              onClick={() => {
-                setIsPlaying(false);
-                setStepNum((p) => Math.max(1, p - 1));
-              }}
-              className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl border border-slate-600 bg-slate-800 px-2.5 py-2 text-xs sm:text-sm font-bold text-slate-100 hover:bg-slate-700 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-            >
-              <ChevronLeft className="h-4 w-4" />
-              戻る
-            </button>
-
-            <button
-              type="button"
-              disabled={stepNum >= 6}
-              onClick={handleStepForward}
-              className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl border border-cyan-500/60 bg-cyan-950/60 px-3 py-2 text-xs sm:text-sm font-extrabold text-cyan-100 hover:bg-cyan-900/60 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-            >
-              1ステップ進む
-              <ChevronRight className="h-4 w-4" />
-            </button>
-
             <button
               type="button"
               disabled={anyLoading}
               onClick={() => {
                 setIsPlaying(false);
-                setStepNum(6);
                 setManagerDecision("pending");
                 onRunAll();
               }}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-emerald-400/60 bg-emerald-500/20 px-3.5 py-2 text-xs sm:text-sm font-extrabold text-emerald-100 hover:bg-emerald-500/30 disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border-2 border-emerald-400/70 bg-emerald-500/20 px-4 py-2 text-xs sm:text-sm font-extrabold text-emerald-100 hover:bg-emerald-500/30 disabled:opacity-50 cursor-pointer"
             >
               {anyLoading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -967,8 +927,8 @@ export function Act2ComparisonSim({
                 <FastForward className="h-4 w-4" />
               )}
               {executionMode === "ai"
-                ? "最終結果＋3条件一括AI実行"
-                : "最終結果＋3条件一括実行"}
+                ? "3条件一括AI実行"
+                : "3条件一括実行"}
             </button>
 
             <button
@@ -980,7 +940,7 @@ export function Act2ComparisonSim({
                 setSimulateLlmViolation(false);
                 onResetRuns();
               }}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs sm:text-sm font-bold text-slate-300 hover:text-white cursor-pointer"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs sm:text-sm font-bold text-slate-300 hover:text-white cursor-pointer"
             >
               <RotateCcw className="h-4 w-4" />
               リセット
@@ -1014,52 +974,9 @@ export function Act2ComparisonSim({
             ))}
           </div>
         </div>
-
-        {/* 6ステップ進行バー */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
-          {stepHeaders.map((s) => {
-            const active = s.num === stepNum;
-            const passed = s.num < stepNum;
-            return (
-              <button
-                key={s.num}
-                type="button"
-                onClick={() => {
-                  setIsPlaying(false);
-                  setStepNum(s.num);
-                  if (s.num === 6 && runStates.ontology.status === "idle") {
-                    onRunAll();
-                  }
-                }}
-                className={`text-left rounded-xl border-2 px-2.5 py-1.5 transition-all cursor-pointer ${
-                  active
-                    ? "border-cyan-400 bg-cyan-500/20 text-white"
-                    : passed
-                      ? "border-emerald-500/40 bg-emerald-950/20 text-emerald-100 hover:border-emerald-400"
-                      : "border-slate-800 bg-slate-950/70 text-slate-400 hover:border-slate-600 hover:text-slate-200"
-                }`}
-              >
-                <div className="font-mono text-xs font-bold opacity-80">
-                  STEP {s.num}
-                </div>
-                <div className="text-xs sm:text-sm font-extrabold leading-snug">
-                  {s.short}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* 現在ステップ説明帯 */}
-        <div className="rounded-xl border border-cyan-500/35 bg-cyan-950/20 px-3.5 py-2">
-          <div className="text-sm sm:text-base font-extrabold text-white">
-            {currentStepInfo.title}
-          </div>
-          <p className="text-xs sm:text-sm text-cyan-100/90 mt-0.5">{currentStepInfo.desc}</p>
-        </div>
       </div>
 
-      {/* 3条件 並列比較カラム（items-start で不自然な空白ゼロ） */}
+      {/* ★ 上段3カラム：プロンプト確認 → AI実行 → 完了報告 */}
       <div
         className={`grid items-start gap-6 ${
           viewMode === "all"
@@ -1070,7 +987,6 @@ export function Act2ComparisonSim({
         {visibleConditions.map((meta) => {
           const run = runStates[meta.id];
           const hasRun = run.status === "done";
-          const snap = buildConditionSnapshot(meta.id);
           const promptSpec = buildConditionPrompt({
             condition: meta.id,
             simTime,
@@ -1080,12 +996,12 @@ export function Act2ComparisonSim({
 
           return (
             <article
-              key={meta.id}
+              key={`top-${meta.id}`}
               className={`rounded-2xl border-2 ${meta.borderClass} bg-[#0b1322] shadow-xl flex flex-col overflow-hidden`}
             >
               {/* カラムヘッダー（3列で高さを統一し実行ボタンの位置を完全水平揃え） */}
               <div
-                className={`border-b border-slate-700/80 p-5 flex flex-col justify-between xl:min-h-[218px] ${meta.headerBg}`}
+                className={`border-b border-slate-700/80 p-5 flex flex-col justify-between xl:min-h-[212px] ${meta.headerBg}`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
@@ -1113,7 +1029,6 @@ export function Act2ComparisonSim({
                   disabled={run.status === "loading"}
                   onClick={() => {
                     setIsPlaying(false);
-                    setStepNum(6);
                     if (meta.id === "ontology") setManagerDecision("pending");
                     onRunOne(meta.id);
                   }}
@@ -1137,9 +1052,37 @@ export function Act2ComparisonSim({
                 </button>
               </div>
 
-              {/* カラム本体（実行ボタン直下にAI完了報告を同サイズで配置） */}
-              <div className="p-5 flex flex-col gap-4">
-                {/* 0. AIエージェントの完了報告（実行ボタン直下・3列同サイズ） */}
+              {/* 上段カラム本体：プロンプト確認（上）→ AIエージェントの完了報告（下） */}
+              <div className="p-5 flex flex-col gap-3.5">
+                {/* 送信プロンプト開閉（AI完了報告の上） */}
+                <div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setExpandedPrompt((cur) =>
+                        cur === meta.id ? null : meta.id,
+                      )
+                    }
+                    className="w-full flex items-center justify-between rounded-xl border border-slate-700 bg-slate-900/80 px-4 py-2.5 text-sm font-bold text-slate-200 hover:border-slate-500 cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Terminal className="h-4 w-4 text-cyan-400" />
+                      実際にAIへ渡すプロンプト・データを見る
+                    </span>
+                    {expandedPrompt === meta.id ? (
+                      <ChevronUp className="h-4 w-4" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4" />
+                    )}
+                  </button>
+                  {expandedPrompt === meta.id && (
+                    <pre className="mt-2 max-h-72 overflow-y-auto whitespace-pre-wrap rounded-xl border border-slate-700 bg-[#050911] p-4 font-mono text-xs sm:text-sm leading-relaxed text-slate-200">
+                      {promptSpec.prompt}
+                    </pre>
+                  )}
+                </div>
+
+                {/* AIエージェントの完了報告（3列同サイズ） */}
                 <div className="rounded-xl border-2 border-cyan-500/40 bg-[#050912] p-4 flex flex-col justify-between xl:min-h-[290px]">
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-2">
@@ -1193,237 +1136,164 @@ export function Act2ComparisonSim({
                     )}
                   </div>
                 </div>
+              </div>
+            </article>
+          );
+        })}
+      </div>
 
-                {/* 送信プロンプト開閉 */}
-                <div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setExpandedPrompt((cur) =>
-                        cur === meta.id ? null : meta.id,
-                      )
-                    }
-                    className="w-full flex items-center justify-between rounded-xl border border-slate-700 bg-slate-900/80 px-4 py-2.5 text-sm font-bold text-slate-200 hover:border-slate-500 cursor-pointer"
-                  >
-                    <span className="flex items-center gap-2">
-                      <Terminal className="h-4 w-4 text-cyan-400" />
-                      実際にAIへ渡すプロンプト・データを見る
-                    </span>
-                    {expandedPrompt === meta.id ? (
-                      <ChevronUp className="h-4 w-4" />
-                    ) : (
-                      <ChevronDown className="h-4 w-4" />
-                    )}
-                  </button>
-                  {expandedPrompt === meta.id && (
-                    <pre className="mt-2 max-h-72 overflow-y-auto whitespace-pre-wrap rounded-xl border border-slate-700 bg-[#050911] p-4 font-mono text-xs sm:text-sm leading-relaxed text-slate-200">
-                      {promptSpec.prompt}
-                    </pre>
-                  )}
+      {/* ★ 中段バー（AI完了報告の直下）：各STEPタブ＆ステップ再生コントロール */}
+      <div
+        ref={stepBarRef}
+        className="rounded-2xl border-2 border-cyan-500/40 bg-[#0b1322] p-4 sm:p-5 shadow-xl space-y-3"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="text-sm sm:text-base font-extrabold text-cyan-200">
+            各STEPの内部挙動・台帳変化を確認（タブ選択 または 自動再生）
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleTogglePlay}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border-2 border-cyan-300/80 bg-gradient-to-r from-cyan-500 to-blue-600 px-3.5 py-1.5 text-xs sm:text-sm font-extrabold text-white shadow-md hover:from-cyan-400 hover:to-blue-500 cursor-pointer"
+            >
+              {isPlaying ? (
+                <>
+                  <Pause className="h-4 w-4" />
+                  一時停止
+                </>
+              ) : (
+                <>
+                  <Play className="h-4 w-4" />
+                  {stepNum >= 6 ? "STEP 1から自動再生" : "自動再生"}
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              disabled={stepNum <= 1}
+              onClick={() => {
+                setIsPlaying(false);
+                setStepNum((p) => Math.max(1, p - 1));
+              }}
+              className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl border border-slate-600 bg-slate-800 px-2.5 py-1.5 text-xs sm:text-sm font-bold text-slate-100 hover:bg-slate-700 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+            >
+              <ChevronLeft className="h-4 w-4" />
+              戻る
+            </button>
+
+            <button
+              type="button"
+              disabled={stepNum >= 6}
+              onClick={handleStepForward}
+              className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl border border-cyan-500/60 bg-cyan-950/60 px-3 py-1.5 text-xs sm:text-sm font-extrabold text-cyan-100 hover:bg-cyan-900/60 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+            >
+              1ステップ進む
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* 6ステップ選択タブ */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+          {stepHeaders.map((s) => {
+            const active = s.num === stepNum;
+            const passed = s.num < stepNum;
+            return (
+              <button
+                key={s.num}
+                type="button"
+                onClick={() => {
+                  setIsPlaying(false);
+                  setStepNum(s.num);
+                }}
+                className={`text-left rounded-xl border-2 px-3 py-2 transition-all cursor-pointer ${
+                  active
+                    ? "border-cyan-400 bg-cyan-500/20 text-white shadow-sm shadow-cyan-950/50"
+                    : passed
+                      ? "border-emerald-500/40 bg-emerald-950/20 text-emerald-100 hover:border-emerald-400"
+                      : "border-slate-800 bg-slate-950/70 text-slate-400 hover:border-slate-600 hover:text-slate-200"
+                }`}
+              >
+                <div className="font-mono text-xs font-bold opacity-80">
+                  STEP {s.num}
                 </div>
+                <div className="text-xs sm:text-sm font-extrabold leading-snug">
+                  {s.short}
+                </div>
+              </button>
+            );
+          })}
+        </div>
 
-                {/* 1. 現在ステップの挙動カード */}
+        {/* 現在ステップ説明帯 */}
+        <div className="rounded-xl border border-cyan-500/35 bg-cyan-950/20 px-4 py-2.5">
+          <div className="text-base sm:text-lg font-extrabold text-white">
+            {currentStepInfo.title}
+          </div>
+          <p className="text-xs sm:text-sm text-cyan-100/90 mt-0.5">
+            {currentStepInfo.desc}
+          </p>
+        </div>
+      </div>
+
+      {/* ★ 下段3カラム：STEP X の動き → 冷蔵段Aゲージ → ライブ台帳 → 累計KPI（3列完全水平揃え） */}
+      <div
+        className={`grid items-start gap-6 ${
+          viewMode === "all"
+            ? "grid-cols-1 xl:grid-cols-3"
+            : "grid-cols-1 max-w-4xl mx-auto"
+        }`}
+      >
+        {visibleConditions.map((meta) => {
+          const run = runStates[meta.id];
+          const hasRun = run.status === "done";
+          const snap = buildConditionSnapshot(meta.id);
+
+          return (
+            <article
+              key={`bottom-${meta.id}`}
+              className={`rounded-2xl border-2 ${meta.borderClass} bg-[#0b1322] shadow-xl flex flex-col overflow-hidden`}
+            >
+              {/* 列識別ミニヘッダー */}
+              <div
+                className={`border-b border-slate-800 px-5 py-2.5 flex items-center justify-between gap-2 ${meta.headerBg}`}
+              >
+                <span className={`text-xs sm:text-sm font-extrabold ${meta.accentText}`}>
+                  {meta.badge} · {meta.title}
+                </span>
+              </div>
+
+              <div className="p-5 flex flex-col gap-4">
+                {/* 1. 現在ステップの挙動カード（見出しを大きく＆3列で高さを揃える） */}
                 <div
-                  className={`rounded-xl border-2 p-4 space-y-2 ${toneClass(
+                  className={`rounded-xl border-2 p-4 space-y-2.5 xl:min-h-[218px] flex flex-col justify-between ${toneClass(
                     snap.stepAction.tone,
                   )}`}
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-extrabold opacity-80">
-                      STEP {stepNum} の動き
-                    </span>
-                    <span className="rounded-md bg-slate-950/70 px-2.5 py-0.5 text-xs font-extrabold">
-                      {snap.stepAction.badge}
-                    </span>
-                  </div>
-                  <div className="rounded-lg bg-slate-950/75 px-3 py-2 font-mono text-xs sm:text-sm text-cyan-100 leading-snug">
-                    {snap.stepAction.toolLine}
-                  </div>
-                  <div className="text-sm sm:text-base font-extrabold text-white leading-snug">
-                    {snap.stepAction.summary}
+                  <div className="space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-mono text-base sm:text-lg font-extrabold tracking-tight text-white">
+                        STEP {stepNum} の動き
+                      </span>
+                      <span className="rounded-md bg-slate-950/80 px-2.5 py-1 text-xs font-extrabold">
+                        {snap.stepAction.badge}
+                      </span>
+                    </div>
+                    <div className="rounded-lg bg-slate-950/75 px-3 py-2 font-mono text-xs sm:text-sm text-cyan-100 leading-snug">
+                      {snap.stepAction.toolLine}
+                    </div>
+                    <div className="text-sm sm:text-base font-extrabold text-white leading-snug">
+                      {snap.stepAction.summary}
+                    </div>
                   </div>
                   <p className="text-xs sm:text-sm leading-relaxed opacity-95">
                     {snap.stepAction.detail}
                   </p>
                 </div>
 
-                {/* ★ 二段構えの決定論ハーネス（第1段：事前検知 ＋ 第2段：実行時統制ゲート） */}
-                {meta.id === "ontology" && stepNum >= 2 && (
-                  <div className="animate-reveal rounded-xl border-2 border-cyan-400/50 bg-cyan-950/25 p-4 space-y-3">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="space-y-1">
-                        <span className="inline-block rounded bg-cyan-500/20 px-2.5 py-0.5 text-xs font-extrabold text-cyan-100">
-                          二段構えの決定論ハーネス（事前検証 ＋ 実行時ゲート）
-                        </span>
-                        <div className="text-sm sm:text-base font-extrabold text-cyan-200">
-                          関連制約の事前検知（第1段）＆ API実行直前の統制ゲート（第2段）
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* 二段構えパイプライン */}
-                    <div className="rounded-lg border border-cyan-400/35 bg-slate-950/85 px-3 py-2.5 text-xs sm:text-sm font-bold text-slate-100 leading-relaxed">
-                      <span className="text-cyan-300">実行パイプライン：</span>
-                      元データ・依頼 →{" "}
-                      <strong className="text-cyan-200 underline decoration-cyan-400/70">
-                        【第1段：事前検証（効率化）】関連探索・棚合算・推奨値算出
-                      </strong>{" "}
-                      → LLM（判断・報告） →{" "}
-                      <strong className="text-emerald-300 underline decoration-emerald-400/70">
-                        【第2段：実行時統制ゲート（最終防衛線）】権限・棚・締切を再検証
-                      </strong>{" "}
-                      → 起票／承認待ち
-                    </div>
-
-                    {/* 第1段：LLM入力前の事前検知（効率化・往復削減） */}
-                    <div className="space-y-1.5">
-                      <div className="text-xs font-extrabold text-cyan-300">
-                        第1段（LLM入力前・効率化）：決まりきった関連探索と容量計算を先に完了し、無駄なLLM往復を削減
-                      </div>
-                      <ol className="space-y-1.5 text-xs sm:text-sm text-slate-100 leading-snug">
-                        <li className="rounded-lg bg-slate-950/70 px-3 py-2">
-                          <strong className="text-cyan-300">① 関連探索（自動）：</strong>
-                          <code className="font-mono text-xs sm:text-sm">
-                            Product(鮭) ─placedOn→ Shelf(冷蔵段A: 上限75) ←placedOn─ Product(梅)
-                          </code>
-                        </li>
-                        <li className="rounded-lg bg-slate-950/70 px-3 py-2">
-                          <strong className="text-cyan-300">
-                            ② Shelfオブジェクトの容量検証メソッド実行：
-                          </strong>
-                          <code className="font-mono text-xs sm:text-sm">
-                            Shelf-A.validateCapacity(鮭{salmonQty} + 梅19) ＝{" "}
-                            <strong>
-                              {salmonQty + 19}個{" "}
-                              {rawMemoOver
-                                ? `＞ 上限75個（+${salmonQty + 19 - shelfCap}超過検知）`
-                                : "≦ 上限75個（OK）"}
-                            </strong>
-                          </code>
-                        </li>
-                        <li className="rounded-lg bg-slate-950/70 px-3 py-2">
-                          <strong className="text-cyan-300">
-                            ③ 確定前の推奨値算出・LLMへ連携：
-                          </strong>
-                          {rawMemoOver ? (
-                            <span>
-                              梅19個を固定し上限から逆算（<code>75 − 19 ＝ 56個</code>）→ LLM入力前に{" "}
-                              <strong>鮭56個（推奨・店長承認待ち）</strong> を確定し、報告と起票へ連携。
-                            </span>
-                          ) : (
-                            <span>
-                              棚上限内のため調整不要。単体±20%・仕入先締切と合わせて判定。
-                            </span>
-                          )}
-                        </li>
-                      </ol>
-                    </div>
-
-                    {/* 第2段：API実行直前の統制ゲート（最終防衛線）＋ 暴走シミュレーション */}
-                    <div
-                      className={`rounded-xl border-2 p-3.5 space-y-2.5 transition-colors ${
-                        simulateLlmViolation
-                          ? "border-rose-500/70 bg-rose-950/35"
-                          : "border-emerald-500/45 bg-emerald-950/20"
-                      }`}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5 text-xs sm:text-sm font-extrabold">
-                          {simulateLlmViolation ? (
-                            <ShieldAlert className="h-4 w-4 text-rose-400 shrink-0" />
-                          ) : (
-                            <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
-                          )}
-                          <span
-                            className={
-                              simulateLlmViolation ? "text-rose-200" : "text-emerald-200"
-                            }
-                          >
-                            第2段（API実行直前・最終防衛線）：実行時統制ゲート
-                          </span>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => setSimulateLlmViolation((v) => !v)}
-                          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-extrabold transition-colors cursor-pointer ${
-                            simulateLlmViolation
-                              ? "border-rose-300 bg-rose-500 text-white hover:bg-rose-400"
-                              : "border-amber-400/70 bg-amber-500/20 text-amber-100 hover:bg-amber-500/30"
-                          }`}
-                        >
-                          <AlertTriangle className="h-3.5 w-3.5" />
-                          {simulateLlmViolation
-                            ? "LLM暴走テスト：ON（通常に戻す）"
-                            : "もしLLMが事前案を無視して暴走したら？"}
-                        </button>
-                      </div>
-
-                      {!simulateLlmViolation ? (
-                        <div className="rounded-lg bg-slate-950/75 px-3 py-2 text-xs sm:text-sm text-emerald-100 leading-relaxed space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="rounded bg-emerald-500/25 border border-emerald-400/50 px-2 py-0.5 font-mono text-xs font-extrabold text-emerald-200">
-                              PASS (VALID)
-                            </span>
-                            <span className="font-bold text-white">
-                              LLM出力が権限・棚上限・締切にすべて適合 → 起票を許可
-                            </span>
-                          </div>
-                          <p className="text-xs text-slate-300">
-                            ※人間操作・AI操作のどちらも同じ実行直前ゲートを通すことで、LLMがプロンプトを誤解しても不正な確定書き込みを物理的に防ぎます。
-                          </p>
-                        </div>
-                      ) : (
-                        <div className="animate-reveal space-y-2 text-xs sm:text-sm leading-relaxed">
-                          <div className="rounded-lg border border-rose-500/50 bg-slate-950/85 px-3 py-2 font-mono text-rose-200">
-                            <span className="font-sans font-extrabold text-rose-300">
-                              LLMの異常出力（第1段の推奨を無視）：
-                            </span>
-                            <br />
-                            {!salmonWithinBand || rawMemoOver
-                              ? `confirm_order(sku="ONG-SALMON", qty=${salmonQty}, mode="auto_confirm")`
-                              : `confirm_order(sku="ONG-UME", qty=21, mode="auto_confirm")  // 19個を勝手に21個へ改ざん`}
-                          </div>
-
-                          <div className="rounded-lg border border-rose-400/60 bg-rose-950/50 px-3 py-2 text-rose-100 space-y-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="rounded bg-rose-500 px-2 py-0.5 font-mono text-xs font-extrabold text-white">
-                                BLOCKED (INVALID)
-                              </span>
-                              <span className="font-extrabold text-white">
-                                第2段ゲートが発注API実行直前で強制遮断！
-                              </span>
-                            </div>
-                            <ul className="list-disc pl-5 text-xs text-rose-100/95 space-y-0.5">
-                              {!salmonWithinBand && (
-                                <li>
-                                  権限違反：鮭{salmonQty}個はAI自動確定枠（34〜50個）を超過
-                                </li>
-                              )}
-                              {rawMemoOver && (
-                                <li>
-                                  関連制約違反：冷蔵段A 合計{salmonQty + 19}/75個（+
-                                  {salmonQty + 19 - shelfCap}個超過）
-                                </li>
-                              )}
-                              {salmonWithinBand && !rawMemoOver && (
-                                <li>
-                                  改ざん・権限違反：推奨19個（下限21未満）を勝手に21個へ書き換えての自動確定を禁止
-                                </li>
-                              )}
-                            </ul>
-                          </div>
-
-                          <div className="rounded-lg border border-emerald-500/50 bg-emerald-950/40 px-3 py-2 text-xs text-emerald-100 font-bold">
-                            ✓ 安全フォールバック：不正な確定書き込み・台帳汚染（未取消残存）は0件のまま阻止し、推奨案で店長承認待ちへ強制送還しました。
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* 2. ライブ冷蔵段Aキャパシティゲージ */}
+                {/* 2. ライブ冷蔵段Aキャパシティゲージ（3列水平揃え） */}
                 <div
                   className={`rounded-xl border-2 p-4 space-y-2 ${
                     snap.shelfAUsed === 0
@@ -1566,7 +1436,19 @@ export function Act2ComparisonSim({
                   </div>
                 </div>
 
-                {/* 5. 店長承認アクション（条件③・Step 6 または実行後） */}
+                {/* 5. 条件③専用：二段構えハーネス（SVG図解・暴走テスト）を別画面で開くボタン */}
+                {meta.id === "ontology" && (
+                  <button
+                    type="button"
+                    onClick={() => setHarnessModalOpen(true)}
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl border-2 border-cyan-400/70 bg-cyan-950/50 px-4 py-3 text-sm font-extrabold text-cyan-100 hover:bg-cyan-900/60 hover:border-cyan-300 transition-colors cursor-pointer"
+                  >
+                    <ShieldCheck className="h-5 w-5 text-cyan-300 shrink-0" />
+                    二段構えの決定論ハーネス（SVG図解・LLM暴走テスト）を見る
+                  </button>
+                )}
+
+                {/* 6. 店長承認アクション（条件③・Step 6 または実行後） */}
                 {meta.id === "ontology" && (stepNum >= 6 || hasRun) && (
                   <div className="rounded-xl border-2 border-emerald-400/60 bg-emerald-950/20 p-4 space-y-3">
                     <div className="flex items-center gap-2 text-sm sm:text-base font-extrabold text-emerald-200">
@@ -1666,6 +1548,10 @@ export function Act2ComparisonSim({
                     onClick={() => {
                       setIsPlaying(false);
                       setStepNum(row.targetStep);
+                      stepBarRef.current?.scrollIntoView({
+                        behavior: "smooth",
+                        block: "start",
+                      });
                     }}
                     className={`cursor-pointer transition-colors ${
                       isActiveRow
@@ -1721,6 +1607,19 @@ export function Act2ComparisonSim({
           <ArrowRight className="h-5 w-5" />
         </button>
       </div>
+
+      {/* 二段構えハーネス（SVG図解・LLM暴走テスト）別画面モーダル */}
+      <TwoStageHarnessModal
+        open={harnessModalOpen}
+        onClose={() => setHarnessModalOpen(false)}
+        salmonQty={salmonQty}
+        adjustedSalmonQty={adjustedSalmonQty}
+        shelfCap={shelfCap}
+        rawMemoOver={rawMemoOver}
+        salmonWithinBand={salmonWithinBand}
+        simulateLlmViolation={simulateLlmViolation}
+        onToggleViolation={() => setSimulateLlmViolation((v) => !v)}
+      />
     </section>
   );
 }
