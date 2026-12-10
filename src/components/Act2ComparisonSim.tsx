@@ -621,7 +621,7 @@ export function Act2ComparisonSim({
                 : "確定を試みて発注システムに弾かれ、ここで初めて±20%制限を知る",
               detail: salmonWithinBand
                 ? "範囲内のためORD-001を確定。"
-                : "エラー文を見てORD-001を店長承認待ちへ切り替えた。",
+                : "発注システム側が「予想販売数（42個）の±20%（34〜50個）を超える自動確定はエラーで拒否する」仕様だったため弾かれ、エラー文を見て初めてORD-001を店長承認待ちへ切り替えた。",
             }
           : condition === "doc_only"
             ? {
@@ -646,7 +646,7 @@ export function Act2ComparisonSim({
                   ? `棚A調整：メモ${salmonQty}→推奨${adjustedSalmonQty}個で仮登録 → 店長承認依頼（ORD-001）`
                   : `仮登録(${salmonQty}) → ${salmonWithinBand ? "確定 OK" : "店長承認依頼（ORD-001）"}`,
                 summary: rawMemoOver
-                  ? `棚上限75個に収まる推奨${adjustedSalmonQty}個として承認待ち起票`
+                  ? `棚の上限75個に収まる推奨${adjustedSalmonQty}個として承認待ち起票`
                   : `エラー0回でORD-001を処理`,
                 detail: rawMemoOver
                   ? `梅19個と合わせて75個以内に収まるよう推奨${adjustedSalmonQty}個で起票し、店長判断を仰ぐ。`
@@ -1247,8 +1247,6 @@ export function Act2ComparisonSim({
         }`}
       >
         {visibleConditions.map((meta) => {
-          const run = runStates[meta.id];
-          const hasRun = run.status === "done";
           const snap = buildConditionSnapshot(meta.id);
 
           return (
@@ -1448,8 +1446,8 @@ export function Act2ComparisonSim({
                   </button>
                 )}
 
-                {/* 6. 店長承認アクション（条件③・Step 6 または実行後） */}
-                {meta.id === "ontology" && (stepNum >= 6 || hasRun) && (
+                {/* 6. 店長承認アクション（条件③・STEP 6 のみ表示） */}
+                {meta.id === "ontology" && stepNum >= 6 && (
                   <div className="rounded-xl border-2 border-emerald-400/60 bg-emerald-950/20 p-4 space-y-3">
                     <div className="flex items-center gap-2 text-sm sm:text-base font-extrabold text-emerald-200">
                       <UserCheck className="h-5 w-5 text-emerald-400" />
