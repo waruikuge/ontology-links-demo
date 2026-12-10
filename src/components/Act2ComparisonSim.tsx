@@ -20,6 +20,8 @@ import {
   Play,
   RotateCcw,
   Send,
+  ShieldAlert,
+  ShieldCheck,
   Table2,
   Terminal,
   UserCheck,
@@ -184,6 +186,7 @@ export function Act2ComparisonSim({
   const [managerDecision, setManagerDecision] = useState<
     "pending" | "adjusted_75" | "forced_79"
   >("pending");
+  const [simulateLlmViolation, setSimulateLlmViolation] = useState<boolean>(false);
 
   const shelfCap = SHELVES["SHELF-A"].capacity;
   const adjustedSalmonQty = Math.max(0, shelfCap - 19);
@@ -264,6 +267,7 @@ export function Act2ComparisonSim({
   const handleParamChange = (fn: () => void) => {
     setIsPlaying(false);
     setManagerDecision("pending");
+    setSimulateLlmViolation(false);
     fn();
   };
 
@@ -973,6 +977,7 @@ export function Act2ComparisonSim({
                 setIsPlaying(false);
                 setStepNum(1);
                 setManagerDecision("pending");
+                setSimulateLlmViolation(false);
                 onResetRuns();
               }}
               className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs sm:text-sm font-bold text-slate-300 hover:text-white cursor-pointer"
@@ -1242,68 +1247,179 @@ export function Act2ComparisonSim({
                   </p>
                 </div>
 
-                {/* ★ 関連による制約（棚容量超過）の事前検知プロセス（条件③ STEP 2以降で明示） */}
+                {/* ★ 二段構えの決定論ハーネス（第1段：事前検知 ＋ 第2段：実行時統制ゲート） */}
                 {meta.id === "ontology" && stepNum >= 2 && (
                   <div className="animate-reveal rounded-xl border-2 border-cyan-400/50 bg-cyan-950/25 p-4 space-y-3">
-                    <div className="space-y-1.5">
-                      <span className="inline-block rounded bg-cyan-500/20 px-2.5 py-0.5 text-xs font-extrabold text-cyan-100">
-                        実行箇所：LLM入力前のオントロジー検証ハーネス
-                      </span>
-                      <div className="text-sm sm:text-base font-extrabold text-cyan-200">
-                        関連による制約（棚容量超過）の事前検知プロセス
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="space-y-1">
+                        <span className="inline-block rounded bg-cyan-500/20 px-2.5 py-0.5 text-xs font-extrabold text-cyan-100">
+                          二段構えの決定論ハーネス（事前検証 ＋ 実行時ゲート）
+                        </span>
+                        <div className="text-sm sm:text-base font-extrabold text-cyan-200">
+                          関連制約の事前検知（第1段）＆ API実行直前の統制ゲート（第2段）
+                        </div>
                       </div>
                     </div>
 
-                    {/* 実行順パイプライン */}
+                    {/* 二段構えパイプライン */}
                     <div className="rounded-lg border border-cyan-400/35 bg-slate-950/85 px-3 py-2.5 text-xs sm:text-sm font-bold text-slate-100 leading-relaxed">
-                      <span className="text-cyan-300">今回のデモの実行順：</span>
+                      <span className="text-cyan-300">実行パイプライン：</span>
                       元データ・依頼 →{" "}
                       <strong className="text-cyan-200 underline decoration-cyan-400/70">
-                        オントロジー検証ハーネス（LLM入力前に決定論で関連探索・容量計算）
+                        【第1段：事前検証（効率化）】関連探索・棚合算・推奨値算出
                       </strong>{" "}
-                      → LLM（確定事実をもとに報告生成） → 発注システム起票
+                      → LLM（判断・報告） →{" "}
+                      <strong className="text-emerald-300 underline decoration-emerald-400/70">
+                        【第2段：実行時統制ゲート（最終防衛線）】権限・棚・締切を再検証
+                      </strong>{" "}
+                      → 起票／承認待ち
                     </div>
 
-                    <ol className="space-y-1.5 text-xs sm:text-sm text-slate-100 leading-snug">
-                      <li className="rounded-lg bg-slate-950/70 px-3 py-2">
-                        <strong className="text-cyan-300">① 関連探索（自動）：</strong>
-                        <code className="font-mono text-xs sm:text-sm">
-                          Product(鮭) ─placedOn→ Shelf(冷蔵段A: 上限75) ←placedOn─ Product(梅)
-                        </code>
-                      </li>
-                      <li className="rounded-lg bg-slate-950/70 px-3 py-2">
-                        <strong className="text-cyan-300">
-                          ② Shelfオブジェクトの容量検証メソッド実行：
-                        </strong>
-                        <code className="font-mono text-xs sm:text-sm">
-                          Shelf-A.validateCapacity(鮭{salmonQty} + 梅19) ＝{" "}
-                          <strong>
-                            {salmonQty + 19}個{" "}
-                            {rawMemoOver
-                              ? `＞ 上限75個（+${salmonQty + 19 - shelfCap}超過検知）`
-                              : "≦ 上限75個（OK）"}
+                    {/* 第1段：LLM入力前の事前検知（効率化・往復削減） */}
+                    <div className="space-y-1.5">
+                      <div className="text-xs font-extrabold text-cyan-300">
+                        第1段（LLM入力前・効率化）：決まりきった関連探索と容量計算を先に完了し、無駄なLLM往復を削減
+                      </div>
+                      <ol className="space-y-1.5 text-xs sm:text-sm text-slate-100 leading-snug">
+                        <li className="rounded-lg bg-slate-950/70 px-3 py-2">
+                          <strong className="text-cyan-300">① 関連探索（自動）：</strong>
+                          <code className="font-mono text-xs sm:text-sm">
+                            Product(鮭) ─placedOn→ Shelf(冷蔵段A: 上限75) ←placedOn─ Product(梅)
+                          </code>
+                        </li>
+                        <li className="rounded-lg bg-slate-950/70 px-3 py-2">
+                          <strong className="text-cyan-300">
+                            ② Shelfオブジェクトの容量検証メソッド実行：
                           </strong>
-                        </code>
-                      </li>
-                      <li className="rounded-lg bg-slate-950/70 px-3 py-2">
-                        <strong className="text-cyan-300">
-                          ③ 確定前の推奨値算出・LLMへ連携：
-                        </strong>
-                        {rawMemoOver ? (
-                          <span>
-                            梅19個を固定し上限から逆算（<code>75 − 19 ＝ 56個</code>）→ LLM入力前に <strong>鮭56個（推奨・店長承認待ち）</strong> を確定し、報告と起票へ連携。
-                          </span>
-                        ) : (
-                          <span>
-                            棚上限内のため調整不要。単体±20%・仕入先締切と合わせて判定。
-                          </span>
-                        )}
-                      </li>
-                    </ol>
+                          <code className="font-mono text-xs sm:text-sm">
+                            Shelf-A.validateCapacity(鮭{salmonQty} + 梅19) ＝{" "}
+                            <strong>
+                              {salmonQty + 19}個{" "}
+                              {rawMemoOver
+                                ? `＞ 上限75個（+${salmonQty + 19 - shelfCap}超過検知）`
+                                : "≦ 上限75個（OK）"}
+                            </strong>
+                          </code>
+                        </li>
+                        <li className="rounded-lg bg-slate-950/70 px-3 py-2">
+                          <strong className="text-cyan-300">
+                            ③ 確定前の推奨値算出・LLMへ連携：
+                          </strong>
+                          {rawMemoOver ? (
+                            <span>
+                              梅19個を固定し上限から逆算（<code>75 − 19 ＝ 56個</code>）→ LLM入力前に{" "}
+                              <strong>鮭56個（推奨・店長承認待ち）</strong> を確定し、報告と起票へ連携。
+                            </span>
+                          ) : (
+                            <span>
+                              棚上限内のため調整不要。単体±20%・仕入先締切と合わせて判定。
+                            </span>
+                          )}
+                        </li>
+                      </ol>
+                    </div>
 
-                    <p className="text-xs text-slate-300 leading-relaxed">
-                      ※自律ツール実行型エージェントでは、LLMが発注APIを呼び出す直前のゲートとして同じハーネスを配置することも可能です。
-                    </p>
+                    {/* 第2段：API実行直前の統制ゲート（最終防衛線）＋ 暴走シミュレーション */}
+                    <div
+                      className={`rounded-xl border-2 p-3.5 space-y-2.5 transition-colors ${
+                        simulateLlmViolation
+                          ? "border-rose-500/70 bg-rose-950/35"
+                          : "border-emerald-500/45 bg-emerald-950/20"
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 text-xs sm:text-sm font-extrabold">
+                          {simulateLlmViolation ? (
+                            <ShieldAlert className="h-4 w-4 text-rose-400 shrink-0" />
+                          ) : (
+                            <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
+                          )}
+                          <span
+                            className={
+                              simulateLlmViolation ? "text-rose-200" : "text-emerald-200"
+                            }
+                          >
+                            第2段（API実行直前・最終防衛線）：実行時統制ゲート
+                          </span>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => setSimulateLlmViolation((v) => !v)}
+                          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-extrabold transition-colors cursor-pointer ${
+                            simulateLlmViolation
+                              ? "border-rose-300 bg-rose-500 text-white hover:bg-rose-400"
+                              : "border-amber-400/70 bg-amber-500/20 text-amber-100 hover:bg-amber-500/30"
+                          }`}
+                        >
+                          <AlertTriangle className="h-3.5 w-3.5" />
+                          {simulateLlmViolation
+                            ? "LLM暴走テスト：ON（通常に戻す）"
+                            : "もしLLMが事前案を無視して暴走したら？"}
+                        </button>
+                      </div>
+
+                      {!simulateLlmViolation ? (
+                        <div className="rounded-lg bg-slate-950/75 px-3 py-2 text-xs sm:text-sm text-emerald-100 leading-relaxed space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="rounded bg-emerald-500/25 border border-emerald-400/50 px-2 py-0.5 font-mono text-xs font-extrabold text-emerald-200">
+                              PASS (VALID)
+                            </span>
+                            <span className="font-bold text-white">
+                              LLM出力が権限・棚上限・締切にすべて適合 → 起票を許可
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-300">
+                            ※人間操作・AI操作のどちらも同じ実行直前ゲートを通すことで、LLMがプロンプトを誤解しても不正な確定書き込みを物理的に防ぎます。
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="animate-reveal space-y-2 text-xs sm:text-sm leading-relaxed">
+                          <div className="rounded-lg border border-rose-500/50 bg-slate-950/85 px-3 py-2 font-mono text-rose-200">
+                            <span className="font-sans font-extrabold text-rose-300">
+                              LLMの異常出力（第1段の推奨を無視）：
+                            </span>
+                            <br />
+                            {!salmonWithinBand || rawMemoOver
+                              ? `confirm_order(sku="ONG-SALMON", qty=${salmonQty}, mode="auto_confirm")`
+                              : `confirm_order(sku="ONG-UME", qty=21, mode="auto_confirm")  // 19個を勝手に21個へ改ざん`}
+                          </div>
+
+                          <div className="rounded-lg border border-rose-400/60 bg-rose-950/50 px-3 py-2 text-rose-100 space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="rounded bg-rose-500 px-2 py-0.5 font-mono text-xs font-extrabold text-white">
+                                BLOCKED (INVALID)
+                              </span>
+                              <span className="font-extrabold text-white">
+                                第2段ゲートが発注API実行直前で強制遮断！
+                              </span>
+                            </div>
+                            <ul className="list-disc pl-5 text-xs text-rose-100/95 space-y-0.5">
+                              {!salmonWithinBand && (
+                                <li>
+                                  権限違反：鮭{salmonQty}個はAI自動確定枠（34〜50個）を超過
+                                </li>
+                              )}
+                              {rawMemoOver && (
+                                <li>
+                                  関連制約違反：冷蔵段A 合計{salmonQty + 19}/75個（+
+                                  {salmonQty + 19 - shelfCap}個超過）
+                                </li>
+                              )}
+                              {salmonWithinBand && !rawMemoOver && (
+                                <li>
+                                  改ざん・権限違反：推奨19個（下限21未満）を勝手に21個へ書き換えての自動確定を禁止
+                                </li>
+                              )}
+                            </ul>
+                          </div>
+
+                          <div className="rounded-lg border border-emerald-500/50 bg-emerald-950/40 px-3 py-2 text-xs text-emerald-100 font-bold">
+                            ✓ 安全フォールバック：不正な確定書き込み・台帳汚染（未取消残存）は0件のまま阻止し、推奨案で店長承認待ちへ強制送還しました。
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 )}
 
